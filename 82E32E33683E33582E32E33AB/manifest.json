@@ -1,0 +1,31 @@
+{
+  "name": "パチスロ小役カウンター",
+  "short_name": "小役カウンター",
+  "description": "Androidスマホ向けパチスロ小役・当選率カウンター（3タブ対応・オフライン動作）",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "../素材/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../素材/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../素材/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
