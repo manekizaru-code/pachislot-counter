@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08090c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="小役カウンター" />
+  <title>パチスロ小役カウンター</title>
+  <link rel="manifest" href="./システムファイル/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./素材/icon.svg" />
+  <link rel="apple-touch-icon" href="./素材/icon-192.png" />
+  <style>
+    :root {
+      --bg-base: #08090c;
+      --bg-panel: #11151d;
+      --bg-panel-deep: #0b0e14;
+      --bg-btn: #171c27;
+      --border-dim: #242b3a;
+      --border-strong: #364156;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --led-emerald: #34d399;
+      --led-amber: #fbbf24;
+      --led-rose: #fb7185;
+      --danger: #e11d48;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Noto Sans JP', 'Noto Sans CJK JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: radial-gradient(circle at top center, #131926 0%, #08090c 60%);
+    }
+
+    /* 数値の等幅揃え */
+    .num {
+      font-family: ui-monospace, 'SFMono-Regular', 'Roboto Mono', 'Consolas', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* LED発光 */
+    .glow-emerald {
+      text-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+    }
+    .glow-amber {
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.42);
+    }
+
+    /* 共通ボタン立体感・押下フィードバック */
+    button {
+      font-family: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.06s ease, filter 0.1s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+    button:active {
+      transform: scale(0.96) translateY(1px);
+      filter: brightness(1.12);
+    }
+
+    /* ================================
+       1. タブバー（3タブ）
+       ================================ */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: #10141c;
+      border: 1.5px solid var(--border-dim);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .tab-btn .tab-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text-sub);
+      line-height: 1.2;
+    }
+    .tab-btn .tab-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      line-height: 1.1;
+    }
+    .tab-btn.active {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.1));
+      border-color: var(--led-emerald);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .tab-btn.active .tab-title {
+      color: #a7f3d0;
+    }
+    .tab-btn.active .tab-meta {
+      color: var(--led-emerald);
+    }
+
+    /* ================================
+       2. データランプ風 回転数パネル
+       ================================ */
+    .lamp-panel {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-dim);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      flex-shrink: 0;
+    }
+    .lamp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .lamp-cell {
+      background: var(--bg-panel-deep);
+      border: 1px solid #1f2634;
+      border-radius: 10px;
+      padding: 7px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 66px;
+      text-align: center;
+    }
+    .lamp-cell-btn {
+      width: 100%;
+      border: 1.5px solid #2b3549;
+      background: linear-gradient(180deg, #121722, #0b0e14);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .lamp-cell-btn:hover {
+      border-color: #475569;
+    }
+    .lamp-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .lamp-label-emerald {
+      color: var(--led-emerald);
+    }
+    .lamp-label-amber {
+      color: var(--led-amber);
+    }
+    .lamp-value {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+    .lamp-value-main {
+      font-size: 28px;
+      color: var(--led-emerald);
+    }
+    .lamp-value-amber {
+      color: var(--led-amber);
+    }
+    .lamp-value-start {
+      color: #e2e8f0;
+    }
+    .lamp-sub-hint {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    .game-step-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .step-btn {
+      min-height: 46px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .step-btn-minus {
+      background: linear-gradient(180deg, #1d2330, #141822);
+      border: 1.5px solid #374151;
+      color: #e2e8f0;
+    }
+    .step-btn-plus {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.16));
+      border: 1.5px solid var(--led-amber);
+      color: #fde68a;
+    }
+
+    /* ================================
+       3. 小役カウンター（6個・2列×3段）
+       ================================ */
+    .roles-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1 1 auto;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: 0.04em;
+    }
+    .mode-pill {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(225, 29, 72, 0.2);
+      color: #fda4af;
+      border: 1px solid #fb7185;
+      display: none;
+    }
+    .is-minus .mode-pill {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      flex: 1 1 auto;
+      align-content: start;
+    }
+    .role-card {
+      position: relative;
+      min-height: 92px;
+      max-height: 118px;
+      height: 100%;
+      padding: 10px 12px 10px 15px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #151b26, #10141d);
+      border: 1.5px solid var(--border-dim);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      overflow: hidden;
+    }
+    .is-minus .role-card {
+      border-color: rgba(251, 113, 133, 0.65);
+      background: linear-gradient(180deg, #21141c, #140d13);
+    }
+    .role-accent {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+    }
+    .role-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      width: 100%;
+    }
+    .role-name {
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .role-badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+    .is-minus .role-badge {
+      background: rgba(225, 29, 72, 0.3);
+      color: #fda4af;
+    }
+    .role-bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      margin-top: 6px;
+    }
+    .role-count {
+      font-size: 34px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1;
+    }
+    .role-prob {
+      font-size: 14px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #080a0f;
+      border: 1px solid #222938;
+      white-space: nowrap;
+    }
+
+    /* ================================
+       4. 特定役の当選率（2種類）
+       ================================ */
+    .hits-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .hits-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .hit-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-dim);
+      border-radius: 12px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .is-minus .hit-card {
+      border-color: rgba(251, 113, 133, 0.6);
+    }
+    .hit-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .hit-name {
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .hit-frac-small {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .hit-display {
+      background: var(--bg-panel-deep);
+      border: 1px solid #202736;
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .hit-pct {
+      font-size: 19px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+    .hit-ratio {
+      font-size: 13px;
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .hit-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .hit-btn {
+      min-height: 44px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      padding: 4px 2px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .hit-btn-trial {
+      background: #1a2130;
+      border: 1.5px solid #39465e;
+      color: #e2e8f0;
+    }
+    .hit-btn-win {
+      border: 1.5px solid transparent;
+      color: #090b10;
+    }
+    .hit-btn-sub {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    /* ================================
+       5. 下部操作バー
+       ================================ */
+    .footer-bar {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 8px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+    .footer-btn {
+      min-height: 44px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1.5px solid var(--border-strong);
+      background: #121721;
+      color: #cbd5e1;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+    .footer-btn-minus.active {
+      background: var(--danger);
+      border-color: #fda4af;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(225, 29, 72, 0.4);
+    }
+    .footer-btn-reset {
+      border-color: #2b3344;
+      color: #94a3b8;
+    }
+
+    /* ================================
+       モーダル（直接数値入力・リセット確認）
+       ================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: #131824;
+      border: 1.5px solid #334155;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .modal-desc {
+      margin: -6px 0 0 0;
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+    .modal-input-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .modal-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 52px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--led-amber);
+      background: #080a0f;
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 900;
+      text-align: right;
+      outline: none;
+      user-select: text;
+    }
+    .modal-clear-btn {
+      min-width: 58px;
+      min-height: 52px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1.5px solid #475569;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .modal-btn {
+      min-height: 46px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .modal-btn-cancel {
+      background: #1e2534;
+      border: 1.5px solid #39445a;
+      color: #cbd5e1;
+    }
+    .modal-btn-ok {
+      background: var(--led-emerald);
+      color: #06281c;
+    }
+    .modal-btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    /* タブレット・大画面でのゆとり調整 */
+    @media (min-height: 820px) {
+      .app-shell {
+        gap: 12px;
+        padding-top: max(12px, env(safe-area-inset-top));
+      }
+      .role-card {
+        min-height: 104px;
+      }
+      .role-count {
+        font-size: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 1. 3タブ切替 -->
+    <nav class="tab-bar" aria-label="台タブ切替">
+      <button type="button" id="tab-btn-0" class="tab-btn" onclick="switchTab(0)">
+        <span class="tab-title">台１</span>
+        <span class="tab-meta num" id="tab-meta-0">0G</span>
+      </button>
+      <button type="button" id="tab-btn-1" class="tab-btn" onclick="switchTab(1)">
+        <span class="tab-title">台２</span>
+        <span class="tab-meta num" id="tab-meta-1">0G</span>
+      </button>
+      <button type="button" id="tab-btn-2" class="tab-btn" onclick="switchTab(2)">
+        <span class="tab-title">台３</span>
+        <span class="tab-meta num" id="tab-meta-2">0G</span>
+      </button>
+    </nav>
+
+    <!-- 2. データランプ風・回転数エリア -->
+    <section class="lamp-panel" aria-label="回転数カウンター">
+      <div class="lamp-grid">
+        <button type="button" id="btn-edit-start" class="lamp-cell lamp-cell-btn" onclick="openNumberModal('start')" aria-label="開始回転数を直接入力">
+          <span class="lamp-label">開始G ✎</span>
+          <span id="val-start-g" class="lamp-value lamp-value-start num">0</span>
+          <span class="lamp-sub-hint">タップ入力</span>
+        </button>
+
+        <div class="lamp-cell" aria-label="消化ゲーム数">
+          <span class="lamp-label lamp-label-emerald">消化 GAME</span>
+          <span id="val-played-g" class="lamp-value lamp-value-main num glow-emerald">0</span>
+          <span class="lamp-sub-hint">現在 − 開始</span>
+        </div>
+
+        <button type="button" id="btn-edit-current" class="lamp-cell lamp-cell-btn" onclick="openNumberModal('current')" aria-label="現在回転数を直接入力">
+          <span class="lamp-label lamp-label-amber">現在G ✎</span>
+          <span id="val-current-g" class="lamp-value lamp-value-amber num glow-amber">0</span>
+          <span class="lamp-sub-hint">タップ入力</span>
+        </button>
+      </div>
+
+      <div class="game-step-row">
+        <button type="button" id="btn-minus-100" class="step-btn step-btn-minus num" onclick="stepCurrentG(-100)">− 100 G</button>
+        <button type="button" id="btn-plus-100" class="step-btn step-btn-plus num" onclick="stepCurrentG(100)">＋ 100 G</button>
+      </div>
+    </section>
+
+    <!-- 3. 小役カウンター6個 -->
+    <section class="roles-section" aria-label="小役カウンター">
+      <div class="section-head">
+        <span class="section-title">小役カウント（6役）</span>
+        <span id="minus-indicator" class="mode-pill">修正モード（−1）</span>
+      </div>
+      <div id="roles-grid" class="roles-grid"></div>
+    </section>
+
+    <!-- 4. 特定役の当選率（2種類） -->
+    <section class="hits-section" aria-label="特定役の当選率">
+      <div class="section-head">
+        <span class="section-title">特定役の当選率（引いた回数・当選回数を別々カウント）</span>
+      </div>
+      <div id="hits-grid" class="hits-grid"></div>
+    </section>
+
+    <!-- 5. 下部操作バー -->
+    <footer class="footer-bar">
+      <button type="button" id="btn-toggle-minus" class="footer-btn footer-btn-minus" onclick="toggleMinusMode()">
+        <span id="minus-btn-label">＋１ 入力中（タップで−修正）</span>
+      </button>
+      <button type="button" id="btn-open-reset" class="footer-btn footer-btn-reset" onclick="openResetModal()">
+        このタブをリセット
+      </button>
+    </footer>
+  </div>
+
+  <!-- 数値直接入力モーダル -->
+  <div id="number-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="number-modal-title">
+    <div class="modal-box">
+      <h2 id="number-modal-title" class="modal-title">回転数を直接入力</h2>
+      <p id="number-modal-desc" class="modal-desc">数字を入力して「決定」を押してください。</p>
+      <div class="modal-input-wrap">
+        <input id="number-modal-input" class="modal-input num" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99999" value="0" />
+        <button type="button" id="number-modal-clear" class="modal-clear-btn" onclick="clearNumberInput()">クリア</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="number-modal-cancel" class="modal-btn modal-btn-cancel" onclick="closeNumberModal()">キャンセル</button>
+        <button type="button" id="number-modal-ok" class="modal-btn modal-btn-ok" onclick="confirmNumberModal()">決定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- リセット確認モーダル -->
+  <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-box">
+      <h2 id="reset-modal-title" class="modal-title">データのリセット確認</h2>
+      <p id="reset-modal-desc" class="modal-desc">現在選択中のタブのデータをすべて 0 に戻します。他のタブのデータはそのまま残ります。</p>
+      <div class="modal-actions">
+        <button type="button" id="reset-modal-cancel" class="modal-btn modal-btn-cancel" onclick="closeResetModal()">やめる</button>
+        <button type="button" id="reset-modal-confirm" class="modal-btn modal-btn-danger" onclick="confirmResetTab()">リセットする</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pachislot_counter_d_v1';
+
+    const ROLE_DEFS = [
+      { id: 'bell', name: 'ベル', color: '#facc15' },
+      { id: 'suika', name: 'スイカ', color: '#22c55e' },
+      { id: 'cherry', name: 'チェリー', color: '#f43f5e' },
+      { id: 'chance', name: 'チャンス目', color: '#a855f7' },
+      { id: 'role1', name: '役１', color: '#38bdf8' },
+      { id: 'role2', name: '役２', color: '#fb923c' }
+    ];
+
+    const HIT_DEFS = [
+      { id: 'hit1', name: '特定役１', color: '#f43f5e' },
+      { id: 'hit2', name: '特定役２', color: '#2dd4bf' }
+    ];
+
+    const TAB_NAMES = ['台１', '台２', '台３'];
+
+    function createEmptyTab() {
+      return {
+        startG: 0,
+        currentG: 0,
+        roles: [0, 0, 0, 0, 0, 0],
+        hits: [
+          { trials: 0, wins: 0 },
+          { trials: 0, wins: 0 }
+        ]
+      };
+    }
+
+    function createDefaultState() {
+      return {
+        activeTab: 0,
+        tabs: [createEmptyTab(), createEmptyTab(), createEmptyTab()]
+      };
+    }
+
+    let state = loadState();
+    let minusMode = false;
+    let editingField = null; // 'start' | 'current'
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.tabs) || parsed.tabs.length !== 3) {
+          return createDefaultState();
+        }
+        const safeTabs = parsed.tabs.map((t) => {
+          const base = createEmptyTab();
+          base.startG = Math.max(0, parseInt(t.startG, 10) || 0);
+          base.currentG = Math.max(0, parseInt(t.currentG, 10) || 0);
+          if (Array.isArray(t.roles)) {
+            base.roles = ROLE_DEFS.map((_, i) => Math.max(0, parseInt(t.roles[i], 10) || 0));
+          }
+          if (Array.isArray(t.hits)) {
+            base.hits = HIT_DEFS.map((_, i) => ({
+              trials: Math.max(0, parseInt(t.hits[i]?.trials, 10) || 0),
+              wins: Math.max(0, parseInt(t.hits[i]?.wins, 10) || 0)
+            }));
+          }
+          return base;
+        });
+        const activeTab = [0, 1, 2].includes(parsed.activeTab) ? parsed.activeTab : 0;
+        return { activeTab, tabs: safeTabs };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // ストレージ容量超過・プライベートモード時は静かに継続
+      }
+    }
+
+    function vibrateTap(ms = 10) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(ms);
+      } catch (e) {}
+    }
+
+    function getCurrentTab() {
+      return state.tabs[state.activeTab];
+    }
+
+    function getPlayedG(tab) {
+      return Math.max(0, tab.currentG - tab.startG);
+    }
+
+    function formatRoleProb(playedG, count) {
+      if (playedG <= 0 || count <= 0) return '1 / ---';
+      return '1 / ' + (playedG / count).toFixed(1);
+    }
+
+    function formatHitPct(wins, trials) {
+      if (trials <= 0) return '---%';
+      return ((wins / trials) * 100).toFixed(1) + '%';
+    }
+
+    function formatHitFrac(wins, trials) {
+      if (trials <= 0 || wins <= 0) return '1/---';
+      return '1/' + (trials / wins).toFixed(1);
+    }
+
+    // ================================
+    // 操作ハンドラ
+    // ================================
+    function switchTab(idx) {
+      if (idx < 0 || idx > 2) return;
+      state.activeTab = idx;
+      minusMode = false;
+      vibrateTap(8);
+      saveState();
+      render();
+    }
+
+    function stepCurrentG(delta) {
+      const tab = getCurrentTab();
+      tab.currentG = Math.max(0, Math.min(99999, tab.currentG + delta));
+      vibrateTap(12);
+      saveState();
+      render();
+    }
+
+    function tapRole(roleIdx) {
+      const tab = getCurrentTab();
+      const delta = minusMode ? -1 : 1;
+      tab.roles[roleIdx] = Math.max(0, tab.roles[roleIdx] + delta);
+      vibrateTap(12);
+      saveState();
+      render();
+    }
+
+    function tapHitField(hitIdx, field) {
+      const tab = getCurrentTab();
+      const item = tab.hits[hitIdx];
+      const delta = minusMode ? -1 : 1;
+      item[field] = Math.max(0, item[field] + delta);
+      vibrateTap(12);
+      saveState();
+      render();
+    }
+
+    function toggleMinusMode() {
+      minusMode = !minusMode;
+      vibrateTap(15);
+      render();
+    }
+
+    // ================================
+    // 直接数値入力モーダル
+    // ================================
+    function openNumberModal(field) {
+      editingField = field;
+      const tab = getCurrentTab();
+      const titleEl = document.getElementById('number-modal-title');
+      const descEl = document.getElementById('number-modal-desc');
+      const inputEl = document.getElementById('number-modal-input');
+
+      if (field === 'start') {
+        titleEl.textContent = '開始回転数を入力';
+        descEl.textContent = '打ち始めのゲーム数を入力してください。';
+        inputEl.value = String(tab.startG);
+      } else {
+        titleEl.textContent = '現在回転数を入力';
+        descEl.textContent = 'データランプに表示されている現在の回転数を入力してください。';
+        inputEl.value = String(tab.currentG);
+      }
+
+      document.getElementById('number-modal').classList.add('open');
+      setTimeout(() => {
+        inputEl.focus();
+        inputEl.select();
+      }, 30);
+    }
+
+    function clearNumberInput() {
+      const inputEl = document.getElementById('number-modal-input');
+      inputEl.value = '';
+      inputEl.focus();
+    }
+
+    function closeNumberModal() {
+      editingField = null;
+      document.getElementById('number-modal').classList.remove('open');
+    }
+
+    function confirmNumberModal() {
+      const inputEl = document.getElementById('number-modal-input');
+      const parsed = Math.max(0, Math.min(99999, parseInt(inputEl.value, 10) || 0));
+      const tab = getCurrentTab();
+      if (editingField === 'start') {
+        tab.startG = parsed;
+      } else if (editingField === 'current') {
+        tab.currentG = parsed;
+      }
+      saveState();
+      closeNumberModal();
+      render();
+    }
+
+    // ================================
+    // リセット確認モーダル
+    // ================================
+    function openResetModal() {
+      const tabName = TAB_NAMES[state.activeTab];
+      document.getElementById('reset-modal-title').textContent = `${tabName} のデータをリセット`;
+      document.getElementById('reset-modal-desc').textContent =
+        `${tabName} の回転数・小役6個・特定役2種をすべて 0 に戻します。他のタブのデータは残ります。`;
+      document.getElementById('reset-modal').classList.add('open');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.remove('open');
+    }
+
+    function confirmResetTab() {
+      state.tabs[state.activeTab] = createEmptyTab();
+      minusMode = false;
+      saveState();
+      closeResetModal();
+      render();
+    }
+
+    // モーダル背景クリック・キーボード操作
+    document.getElementById('number-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'number-modal') closeNumberModal();
+    });
+    document.getElementById('reset-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'reset-modal') closeResetModal();
+    });
+    document.getElementById('number-modal-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') confirmNumberModal();
+      if (e.key === 'Escape') closeNumberModal();
+    });
+
+    // ================================
+    // 画面描画
+    // ================================
+    function render() {
+      const appEl = document.getElementById('app');
+      appEl.classList.toggle('is-minus', minusMode);
+
+      // 1. タブバー更新
+      state.tabs.forEach((t, i) => {
+        const btn = document.getElementById(`tab-btn-${i}`);
+        const meta = document.getElementById(`tab-meta-${i}`);
+        btn.classList.toggle('active', i === state.activeTab);
+        meta.textContent = `${getPlayedG(t)}G`;
+      });
+
+      const tab = getCurrentTab();
+      const playedG = getPlayedG(tab);
+
+      // 2. 回転数更新
+      document.getElementById('val-start-g').textContent = String(tab.startG);
+      document.getElementById('val-current-g').textContent = String(tab.currentG);
+      document.getElementById('val-played-g').textContent = String(playedG);
+
+      // 3. 小役6個描画
+      const rolesGrid = document.getElementById('roles-grid');
+      rolesGrid.innerHTML = ROLE_DEFS.map((def, i) => {
+        const count = tab.roles[i];
+        const prob = formatRoleProb(playedG, count);
+        return `
+          <button type="button" id="role-btn-${i}" class="role-card" onclick="tapRole(${i})">
+            <span class="role-accent" style="background:${def.color};"></span>
+            <div class="role-top">
+              <span class="role-name" style="color:${def.color};">${def.name}</span>
+              <span class="role-badge num">${minusMode ? '−1' : '+1'}</span>
+            </div>
+            <div class="role-bottom">
+              <span id="role-count-${i}" class="role-count num">${count}</span>
+              <span id="role-prob-${i}" class="role-prob num" style="color:${def.color};">${prob}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // 4. 特定役2種描画（引いた回数・当選回数を別々に押す方式）
+      const hitsGrid = document.getElementById('hits-grid');
+      hitsGrid.innerHTML = HIT_DEFS.map((def, i) => {
+        const h = tab.hits[i];
+        const pct = formatHitPct(h.wins, h.trials);
+        const frac = formatHitFrac(h.wins, h.trials);
+        const sign = minusMode ? '−1' : '+1';
+        return `
+          <div class="hit-card">
+            <div class="hit-header">
+              <span class="hit-name" style="color:${def.color};">■ ${def.name}</span>
+              <span id="hit-frac-${i}" class="hit-frac-small num">${frac}</span>
+            </div>
+            <div class="hit-display">
+              <span id="hit-pct-${i}" class="hit-pct num">${pct}</span>
+              <span id="hit-ratio-${i}" class="hit-ratio num">${h.wins} / ${h.trials}</span>
+            </div>
+            <div class="hit-btn-row">
+              <button type="button" id="hit-trial-btn-${i}" class="hit-btn hit-btn-trial" onclick="tapHitField(${i}, 'trials')">
+                <span>引いた</span>
+                <span class="hit-btn-sub num">${sign}</span>
+              </button>
+              <button type="button" id="hit-win-btn-${i}" class="hit-btn hit-btn-win" style="background:${def.color};" onclick="tapHitField(${i}, 'wins')">
+                <span>当選</span>
+                <span class="hit-btn-sub num">${sign}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 5. 下部修正ボタン更新
+      const minusBtn = document.getElementById('btn-toggle-minus');
+      const minusLabel = document.getElementById('minus-btn-label');
+      minusBtn.classList.toggle('active', minusMode);
+      minusLabel.textContent = minusMode ? '−１ 修正中（タップで戻す）' : '＋１ 入力中（修正はここ）';
+    }
+
+    // 初回描画
+    render();
+
+    // Service Worker 登録（HTTP/HTTPS環境のみ）
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
