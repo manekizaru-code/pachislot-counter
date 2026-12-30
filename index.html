@@ -38,7 +38,7 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      min-height: 100dvh;
+      height: 100%;
       background-color: var(--bg-base);
       color: var(--text-main);
       font-family: 'Noto Sans JP', 'Noto Sans CJK JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
@@ -49,12 +49,14 @@
     .app-shell {
       width: 100%;
       max-width: 520px;
-      min-height: 100dvh;
+      height: 100dvh;
+      max-height: 100dvh;
       margin: 0 auto;
-      padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+      padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom)) 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      overflow: hidden;
       background: radial-gradient(circle at top center, #131926 0%, #08090c 60%);
     }
 
@@ -97,8 +99,8 @@
       flex-shrink: 0;
     }
     .tab-btn {
-      min-height: 44px;
-      padding: 6px 8px;
+      min-height: 40px;
+      padding: 4px 6px;
       border-radius: 10px;
       background: #10141c;
       border: 1.5px solid var(--border-dim);
@@ -106,7 +108,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1px;
+      gap: 0px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
     .tab-btn .tab-title {
@@ -140,30 +142,30 @@
     .lamp-panel {
       background: var(--bg-panel);
       border: 1.5px solid var(--border-dim);
-      border-radius: 14px;
-      padding: 10px;
+      border-radius: 12px;
+      padding: 7px 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
       flex-shrink: 0;
     }
     .lamp-grid {
       display: grid;
       grid-template-columns: 1fr 1.15fr 1fr;
-      gap: 6px;
+      gap: 5px;
       align-items: stretch;
     }
     .lamp-cell {
       background: var(--bg-panel-deep);
       border: 1px solid #1f2634;
-      border-radius: 10px;
-      padding: 7px 6px;
+      border-radius: 9px;
+      padding: 4px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 66px;
+      min-height: 52px;
       text-align: center;
     }
     .lamp-cell-btn {
@@ -192,13 +194,13 @@
       color: var(--led-amber);
     }
     .lamp-value {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 900;
-      line-height: 1.15;
-      margin-top: 2px;
+      line-height: 1.1;
+      margin-top: 1px;
     }
     .lamp-value-main {
-      font-size: 28px;
+      font-size: 24px;
       color: var(--led-emerald);
     }
     .lamp-value-amber {
@@ -208,20 +210,18 @@
       color: #e2e8f0;
     }
     .lamp-sub-hint {
-      font-size: 11px;
-      color: #64748b;
-      margin-top: 1px;
+      display: none;
     }
 
     .game-step-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 6px;
     }
     .step-btn {
-      min-height: 46px;
-      border-radius: 10px;
-      font-size: 16px;
+      min-height: 38px;
+      border-radius: 9px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: 0.03em;
       display: flex;
@@ -246,8 +246,9 @@
     .roles-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      flex: 1 1 auto;
+      gap: 4px;
+      flex: 1 1 0;
+      min-height: 0;
     }
     .section-head {
       display: flex;
@@ -279,17 +280,17 @@
     .roles-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      flex: 1 1 auto;
-      align-content: start;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      flex: 1 1 0;
+      min-height: 0;
     }
     .role-card {
       position: relative;
-      min-height: 92px;
-      max-height: 118px;
+      min-height: 0;
       height: 100%;
-      padding: 10px 12px 10px 15px;
-      border-radius: 12px;
+      padding: 8px 10px 8px 14px;
+      border-radius: 11px;
       background: linear-gradient(180deg, #151b26, #10141d);
       border: 1.5px solid var(--border-dim);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -341,20 +342,20 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
       width: 100%;
-      margin-top: 6px;
+      margin-top: 2px;
     }
     .role-count {
-      font-size: 34px;
+      font-size: clamp(24px, 4.2dvh, 36px);
       font-weight: 900;
       color: #ffffff;
       line-height: 1;
     }
     .role-prob {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
-      padding: 4px 8px;
+      padding: 3px 6px;
       border-radius: 7px;
       background: #080a0f;
       border: 1px solid #222938;
@@ -367,22 +368,22 @@
     .hits-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
     }
     .hits-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 6px;
     }
     .hit-card {
       background: var(--bg-panel);
       border: 1.5px solid var(--border-dim);
-      border-radius: 12px;
-      padding: 9px;
+      border-radius: 11px;
+      padding: 6px 7px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 5px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .is-minus .hit-card {
@@ -407,21 +408,21 @@
     .hit-display {
       background: var(--bg-panel-deep);
       border: 1px solid #202736;
-      border-radius: 8px;
-      padding: 6px 8px;
+      border-radius: 7px;
+      padding: 4px 6px;
       display: flex;
       align-items: baseline;
       justify-content: space-between;
       gap: 4px;
     }
     .hit-pct {
-      font-size: 19px;
+      font-size: 17px;
       font-weight: 900;
       color: #ffffff;
       line-height: 1.1;
     }
     .hit-ratio {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: #cbd5e1;
       white-space: nowrap;
@@ -429,18 +430,19 @@
     .hit-btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      gap: 5px;
     }
     .hit-btn {
-      min-height: 44px;
-      border-radius: 9px;
-      font-size: 13px;
+      min-height: 38px;
+      border-radius: 8px;
+      font-size: 12px;
       font-weight: 800;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
       justify-content: center;
-      line-height: 1.15;
+      gap: 3px;
+      line-height: 1.1;
       padding: 4px 2px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
@@ -465,19 +467,19 @@
     .footer-bar {
       display: grid;
       grid-template-columns: 1.3fr 1fr;
-      gap: 8px;
-      padding-top: 2px;
+      gap: 6px;
+      padding-top: 0;
       flex-shrink: 0;
     }
     .footer-btn {
-      min-height: 44px;
-      border-radius: 10px;
-      font-size: 13px;
+      min-height: 38px;
+      border-radius: 9px;
+      font-size: 12px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
       border: 1.5px solid var(--border-strong);
       background: #121721;
       color: #cbd5e1;
@@ -590,17 +592,32 @@
       color: #ffffff;
     }
 
+    /* 横向きなど極端に高さが低い画面のみスクロール許可 */
+    @media (max-height: 559px) {
+      .app-shell {
+        height: auto;
+        max-height: none;
+        min-height: 100dvh;
+        overflow: visible;
+      }
+      .roles-section,
+      .roles-grid {
+        flex: 0 0 auto;
+      }
+      .roles-grid {
+        grid-template-rows: repeat(3, 72px);
+      }
+    }
+
     /* タブレット・大画面でのゆとり調整 */
     @media (min-height: 820px) {
       .app-shell {
-        gap: 12px;
-        padding-top: max(12px, env(safe-area-inset-top));
+        gap: 8px;
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
       }
       .role-card {
-        min-height: 104px;
-      }
-      .role-count {
-        font-size: 36px;
+        padding: 12px 14px 12px 16px;
       }
     }
   </style>
